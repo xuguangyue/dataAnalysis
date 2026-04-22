@@ -103,9 +103,13 @@ class Analysis:
         self.stride = stride
 
     def _fit(self) -> None:
+        if self.phases is None or self.populations is None or self.stride is None:
+            raise RuntimeError("Call run() before _fit(), or _load() failed to populate data.")
         self.fit_results = fit_scans(self.phases, self.populations, self.stride)
 
     def _analyse(self) -> None:
+        if self.fit_results is None or self.phases is None or self.populations is None or self.stride is None:
+            raise RuntimeError("Call run() before _analyse(), or _load()/_fit() failed to populate data.")
         self.result = extract_noise(
             self.fit_results, self.phases, self.populations, self.stride
         )
@@ -124,8 +128,11 @@ class Analysis:
             Image format, e.g. ``"png"``, ``"pdf"``, ``"svg"``.
         dpi : int
         """
-        if self.result is None:
+        if self.result is None or self.fit_results is None or self.phases is None or self.populations is None:
             raise RuntimeError("Call run() before save_plots().")
+
+        # Type narrowing for type checker
+        assert self.stride is not None  # stride is set during run()
 
         from . import plots as _plots
 

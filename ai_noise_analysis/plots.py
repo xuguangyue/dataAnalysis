@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
+from matplotlib.figure import Figure
 from scipy import stats as scipy_stats
 
 from .noise import NoiseResult
@@ -27,7 +28,7 @@ def plot_raw_fringe(
     populations: np.ndarray,
     stride: int,
     n_cycles_show: int = 5,
-) -> plt.Figure:
+) -> Figure:
     """Overlay the first *n_cycles_show* raw scan cycles."""
     fig, ax = plt.subplots(figsize=(7, 4))
     for i in range(min(n_cycles_show, len(phases) // stride)):
@@ -47,7 +48,7 @@ def plot_fitted_fringe(
     populations: np.ndarray,
     fit_results: list,
     cycle_idx: int = 0,
-) -> plt.Figure:
+) -> Figure:
     """One fitted scan cycle with sinusoidal model and residuals."""
     fp = fit_results[cycle_idx]
     stride = len(fp.residuals)
@@ -82,7 +83,7 @@ def plot_fitted_fringe(
 # Phase noise plots
 # ---------------------------------------------------------------------------
 
-def plot_phase_time_series(result: NoiseResult) -> plt.Figure:
+def plot_phase_time_series(result: NoiseResult) -> Figure:
     """Phase φ_AI time series with ±1σ_scan band."""
     phi = result.phase.phases
     mu, sig = result.phase.mean, result.phase.sigma_scan
@@ -99,7 +100,7 @@ def plot_phase_time_series(result: NoiseResult) -> plt.Figure:
     return fig
 
 
-def plot_phase_histogram(result: NoiseResult, n_bins: int = 50) -> plt.Figure:
+def plot_phase_histogram(result: NoiseResult, n_bins: int = 50) -> Figure:
     """Histogram of fitted phases with Gaussian overlay."""
     phi = result.phase.phases
     mu, sig = result.phase.mean, result.phase.sigma_scan
@@ -117,7 +118,7 @@ def plot_phase_histogram(result: NoiseResult, n_bins: int = 50) -> plt.Figure:
     return fig
 
 
-def plot_phase_psd(result: NoiseResult) -> plt.Figure:
+def plot_phase_psd(result: NoiseResult) -> Figure:
     """Log–log PSD of the phase time series."""
     f, psd = result.phase.psd_freqs, result.phase.psd_values
     fig, ax = plt.subplots(figsize=(7, 4))
@@ -130,7 +131,7 @@ def plot_phase_psd(result: NoiseResult) -> plt.Figure:
     return fig
 
 
-def plot_allan_deviation(result: NoiseResult) -> plt.Figure:
+def plot_allan_deviation(result: NoiseResult) -> Figure:
     """Log–log Allan deviation of the phase time series."""
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.loglog(result.phase.allan_taus, result.phase.allan_dev * 1e3,
@@ -147,7 +148,7 @@ def plot_allan_deviation(result: NoiseResult) -> plt.Figure:
 # Detection noise / variance decomposition plots
 # ---------------------------------------------------------------------------
 
-def plot_variance_decomposition(result: NoiseResult) -> plt.Figure:
+def plot_variance_decomposition(result: NoiseResult) -> Figure:
     """Two-panel variance decomposition (the core of the two-stage method).
 
     Left  — Population variance vs sin²(φ+φ_AI).
@@ -222,7 +223,7 @@ def plot_variance_decomposition(result: NoiseResult) -> plt.Figure:
     return fig
 
 
-def plot_detection_noise_residuals(result: NoiseResult, n_bins: int = 80) -> plt.Figure:
+def plot_detection_noise_residuals(result: NoiseResult, n_bins: int = 80) -> Figure:
     """Histogram and Q–Q plot of fit residuals.
 
     These residuals contain both detection noise ε_k AND intra-scan phase
@@ -238,6 +239,7 @@ def plot_detection_noise_residuals(result: NoiseResult, n_bins: int = 80) -> plt
     _, edges, _ = ax1.hist(res, bins=n_bins, density=True,
                             color=_C[1], alpha=0.65, edgecolor="white",
                             label="Residuals")
+    edges = np.asarray(edges)  # Ensure type checker knows this is an array
     x = np.linspace(edges[0], edges[-1], 500)
     ax1.plot(x, scipy_stats.norm.pdf(x, mu_r, sig_r), "-", color=_C[3], lw=2,
              label=f"Gaussian  σ = {sig_r:.5f}")
@@ -247,6 +249,9 @@ def plot_detection_noise_residuals(result: NoiseResult, n_bins: int = 80) -> plt
     ax1.legend(fontsize=9)
 
     (osm, osr), (slope, intercept, r) = scipy_stats.probplot(res, dist="norm")
+    slope = float(slope)
+    intercept = float(intercept)
+    r = float(r)
     ax2.plot(osm, osr, ".", color=_C[1], alpha=0.4, markersize=2)
     ax2.plot(osm, slope * np.array(osm) + intercept, "-", color=_C[3], lw=1.5,
              label=f"R² = {r**2:.5f}")
@@ -263,7 +268,7 @@ def plot_detection_noise_residuals(result: NoiseResult, n_bins: int = 80) -> plt
     return fig
 
 
-def plot_contrast_stability(fit_results: list) -> plt.Figure:
+def plot_contrast_stability(fit_results: list) -> Figure:
     """Contrast vs scan index."""
     contrasts = np.array([fp.contrast for fp in fit_results])
     fig, ax = plt.subplots(figsize=(10, 3))
@@ -282,7 +287,7 @@ def plot_contrast_stability(fit_results: list) -> plt.Figure:
 # Summary dashboard
 # ---------------------------------------------------------------------------
 
-def plot_summary_dashboard(result: NoiseResult, fit_results: list) -> plt.Figure:
+def plot_summary_dashboard(result: NoiseResult, fit_results: list) -> Figure:
     """9-panel summary dashboard."""
     d, p = result.detection, result.phase
 
