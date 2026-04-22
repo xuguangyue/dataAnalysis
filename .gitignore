@@ -1,0 +1,7 @@
+*.log
+
+data/
+
+results/
+
+__pychae__
